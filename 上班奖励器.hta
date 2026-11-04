@@ -1,0 +1,785 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>上班奖励器</title>
+<hta:application id="rewarderApp" applicationname="上班奖励器" border="thin" sysmenu="yes" showintaskbar="yes" showasdropdown="no" singleinstance="no" scrollbar="no" windowstate="normal" selection="yes" />
+<style>
+html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;}
+body{background:#0d1117;color:#c9d1d9;font:13px/1.5 "Cascadia Mono",Consolas,"Microsoft YaHei UI","Microsoft YaHei",monospace;-webkit-font-smoothing:antialiased;}
+#app{position:relative;width:100%;height:100%;box-sizing:border-box;background:#0d1117;border:1px solid #21262d;overflow:hidden;}
+
+/* ---------- 顶部栏 ---------- */
+#header{position:relative;height:36px;padding:0 6px 0 10px;display:flex;align-items:center;justify-content:space-between;background:#161b22;border-bottom:1px solid #21262d;cursor:move;-ms-user-select:none;user-select:none;}
+#brand{font-size:13px;font-weight:700;color:#e6edf3;letter-spacing:.5px;white-space:nowrap;}
+#brand .sign{color:#39d353;}
+#brand .cur{display:inline-block;width:7px;height:13px;background:#39d353;margin-left:4px;vertical-align:-2px;animation:blink 1.1s steps(1) infinite;}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+#tools{display:flex;}
+.btn{font-family:inherit;font-size:11px;color:#8b949e;background:#21262d;border:1px solid #30363d;border-radius:4px;padding:3px 7px;margin-left:5px;cursor:pointer;line-height:1.5;}
+.btn:hover{color:#e6edf3;background:#30363d;border-color:#484f58;}
+.btn.on{color:#39d353;border-color:#2ea043;background:#16281c;}
+.btn.warn{color:#d29922;border-color:#9e6a03;background:#272115;}
+.btn.primary{color:#06110a;background:#39d353;border-color:#39d353;font-weight:700;}
+.btn.primary:hover{background:#56d364;color:#06110a;}
+
+/* ---------- 主面板 ---------- */
+#main{height:calc(100% - 36px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 12px 10px;box-sizing:border-box;}
+#labelToday{font-size:11px;color:#6e7681;letter-spacing:3px;}
+#amount{font-size:42px;line-height:1.16;font-weight:700;color:#39d353;text-shadow:0 0 20px rgba(57,211,83,.30);letter-spacing:-.5px;white-space:nowrap;}
+#rate{margin-top:1px;font-size:11px;color:#4dd0e1;letter-spacing:.3px;}
+#bar{position:relative;width:100%;max-width:290px;height:6px;margin-top:11px;background:#21262d;border:1px solid #2d333b;border-radius:3px;overflow:hidden;}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#238636,#39d353);box-shadow:0 0 10px rgba(57,211,83,.5);transition:width .25s linear;}
+#foot{width:100%;max-width:290px;margin-top:9px;display:flex;justify-content:space-between;font-size:11px;color:#8b949e;}
+#foot .right{color:#c9d1d9;}
+#note{width:100%;max-width:300px;margin-top:8px;text-align:center;font-size:11px;color:#6e7681;line-height:1.7;}
+#next{width:100%;max-width:300px;margin-top:1px;text-align:center;font-size:10px;color:#484f58;}
+
+/* ---------- 提示气泡 ---------- */
+#toasts{position:absolute;left:0;right:0;bottom:58px;text-align:center;pointer-events:none;}
+.toast{display:inline-block;margin:3px auto;padding:5px 13px;background:#161b22;border:1px solid #2ea043;border-radius:16px;color:#39d353;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.55);max-width:92%;opacity:1;transition:opacity .5s ease;}
+.toast.fade{opacity:0;}
+.toast.hint{border-color:#9e6a03;color:#d29922;}
+
+/* ---------- 迷你模式 ---------- */
+#app.mini #header{display:none;}
+#app.mini #main{height:100%;padding:0;}
+#app.mini .miniHide{display:none;}
+#app.mini #amount{font-size:28px;}
+
+/* ---------- 设置面板 ---------- */
+#settings{position:absolute;left:0;top:0;right:0;bottom:0;background:#0d1117;display:none;}
+#settings.open{display:flex;flex-direction:column;}
+#setHead{flex:0 0 34px;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 10px;background:#161b22;border-bottom:1px solid #21262d;}
+#setHead .crumb{color:#58a6ff;font-size:12px;font-weight:700;}
+#setBody{flex:1 1 auto;overflow:auto;padding:12px 14px 18px;}
+#setBody h3{font-size:11px;color:#58a6ff;margin:16px 0 9px;font-weight:600;letter-spacing:1px;}
+#setBody h3.first{margin-top:0;}
+.row{display:flex;align-items:center;margin-bottom:9px;}
+.row .k{flex:0 0 88px;color:#8b949e;font-size:12px;}
+.row input[type=text],.row input[type=number]{flex:1 1 auto;min-width:0;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:4px;padding:5px 8px;font-family:inherit;font-size:12px;line-height:1.5;}
+.row input:focus{border-color:#2ea043;outline:none;}
+.row input.bad{border-color:#f85149;}
+.pair{flex:1 1 auto;display:flex;align-items:center;min-width:0;}
+.pair input{flex:1 1 auto;min-width:0;text-align:center;}
+.pair span{margin:0 6px;color:#6e7681;font-size:11px;}
+.chkrow{display:flex;align-items:center;margin:2px 0 12px 88px;color:#c9d1d9;font-size:12px;cursor:pointer;}
+.chkrow input{margin:0 7px 0 0;}
+.actions{margin-top:16px;padding-top:12px;border-top:1px solid #21262d;}
+.tip{margin-top:14px;color:#6e7681;font-size:11px;line-height:1.8;}
+.tip b{color:#8b949e;font-weight:600;}
+#preview{margin-top:10px;padding:8px 10px;background:#161b22;border:1px solid #21262d;border-radius:5px;color:#7ee787;font-size:11px;line-height:1.8;}
+#storeInfo{margin-top:10px;color:#6e7681;font-size:11px;line-height:1.7;word-break:break-all;}
+.msg{margin-left:10px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div id="brand"><span class="sign">&gt;_</span> 奖励器<span class="cur"></span></div>
+    <div id="tools">
+      <button id="btnTop" class="btn" type="button">置顶</button>
+      <button id="btnMini" class="btn" type="button">收起</button>
+      <button id="btnSet" class="btn" type="button">设置</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="labelToday" class="miniHide">今日已赚</div>
+    <div id="amount">&yen;0.00</div>
+    <div id="rate" class="miniHide">每秒 +&yen;0.0000</div>
+    <div id="bar" class="miniHide"><div id="fill"></div></div>
+    <div id="foot" class="miniHide">
+      <span id="mood">正在积蓄快乐</span>
+      <span id="countdown" class="right">距离下班 --:--:--</span>
+    </div>
+    <div id="note" class="miniHide">今天的第一份小奖励还在路上，别急。</div>
+    <div id="next" class="miniHide"></div>
+    <div id="toasts" class="miniHide"></div>
+  </div>
+
+  <div id="settings">
+    <div id="setHead">
+      <span class="crumb">&gt;_ settings.json</span>
+      <button id="btnCloseSet" class="btn" type="button">关闭</button>
+    </div>
+    <div id="setBody">
+      <h3 class="first">// 薪资与工时</h3>
+      <div class="row"><span class="k">月薪（元）</span><input id="s_salary" type="number" min="0" step="100"></div>
+      <div class="row"><span class="k">月计薪天数</span><input id="s_days" type="number" min="1" max="31" step="0.25"></div>
+      <div class="row"><span class="k">上班时间</span><input id="s_ws" type="text" maxlength="5" placeholder="09:00"></div>
+      <div class="row"><span class="k">下班时间</span><input id="s_we" type="text" maxlength="5" placeholder="19:00"></div>
+
+      <h3>// 休息与计薪</h3>
+      <div class="row"><span class="k">午间休息</span><span class="pair"><input id="s_ls" type="text" maxlength="5" placeholder="12:00"><span>至</span><input id="s_le" type="text" maxlength="5" placeholder="13:00"></span></div>
+      <label class="chkrow" for="s_lu"><input id="s_lu" type="checkbox">午间休息不计薪</label>
+      <div class="row"><span class="k">晚间休息</span><span class="pair"><input id="s_es" type="text" maxlength="5" placeholder="18:30"><span>至</span><input id="s_ee" type="text" maxlength="5" placeholder="19:00"></span></div>
+      <label class="chkrow" for="s_eu"><input id="s_eu" type="checkbox">晚间休息不计薪</label>
+
+      <h3>// 里程碑奖励</h3>
+      <div class="row"><span class="k">奖励名称</span><input id="s_rname" type="text" maxlength="24" placeholder="一杯咖啡"></div>
+      <div class="row"><span class="k">奖励金额（元）</span><input id="s_ramt" type="number" min="0.01" step="0.5"></div>
+
+      <div id="preview"></div>
+      <div class="actions">
+        <button id="btnSave" class="btn primary" type="button">保存并应用</button>
+        <button id="btnReset" class="btn" type="button">恢复默认</button>
+        <span id="msg" class="msg tip" style="display:none;"></span>
+      </div>
+      <div id="storeInfo"></div>
+      <div class="tip">
+        <b>算法：</b>每秒收益 = 月薪 ÷ 月计薪天数 ÷ 每日计薪秒数（已扣除不计薪的休息时段）。<br>
+        每累计赚到一份「奖励金额」即解锁一个里程碑，并弹出提示。<br>
+        <b>上班奖励器 v1.2</b> · 单文件 HTA · 无需安装任何依赖
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function (global) {
+  'use strict';
+
+  var doc = document;
+  function $(id) { return doc.getElementById(id); }
+  function pad2(n) { n = Math.floor(n); return (n < 10 ? '0' : '') + n; }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fso() {
+    try { return new ActiveXObject('Scripting.FileSystemObject'); } catch (e) { return null; }
+  }
+  function readFile(path) {
+    var f = fso();
+    if (!f) { return null; }
+    try {
+      var t = f.OpenTextFile(path, 1, false, -1);
+      var s = t.ReadAll();
+      t.Close();
+      return s;
+    } catch (e) { return null; }
+  }
+  function writeFile(path, text) {
+    var f = fso();
+    if (!f) { return false; }
+    try {
+      var t = f.OpenTextFile(path, 2, true, -1);
+      t.Write(text);
+      t.Close();
+      return true;
+    } catch (e) { return false; }
+  }
+  function deleteFile(path) {
+    var f = fso();
+    if (!f) { return false; }
+    try { f.DeleteFile(path, true); return true; } catch (e) { return false; }
+  }
+
+  /* ==================================================================
+   *  存储层：localStorage 优先；HTA 下 localStorage 常不可用，
+   *  自动退回同目录 JSON 文件，保证"关掉再开不丢"。
+   * ================================================================== */
+  var STORE_KEY = 'OfficeRewarder.v1';
+  var APP_DIR = 'OfficeRewarder';
+
+  var Storage = {
+    mode: 'memory',      /* local | file | memory */
+    file: null,
+    dir: null,
+    label: '',
+
+    probeLocal: function () {
+      try {
+        window.localStorage.setItem('__rt_probe__', '1');
+        window.localStorage.removeItem('__rt_probe__');
+        return true;
+      } catch (e) { return false; }
+    },
+    /* 找一个可写目录：%LOCALAPPDATA% -> 文档 -> 桌面 */
+    findWritableDir: function () {
+      var f = fso(), i, base, dir, probe;
+      if (!f) { return null; }
+      var bases = [];
+      try { base = f.GetSpecialFolder(24); if (base) { bases.push(base); } } catch (e) { }   /* Local Settings */
+      try { base = f.GetSpecialFolder(2); if (base) { bases.push(base); } } catch (e2) { }    /* My Documents */
+      try { base = f.GetSpecialFolder(0); if (base) { bases.push(base); } } catch (e3) { }    /* Desktop */
+      for (i = 0; i < bases.length; i++) {
+        dir = bases[i] + '\\' + APP_DIR;
+        try {
+          if (!f.FolderExists(dir)) { f.CreateFolder(dir); }
+          probe = dir + '\\_probe.tmp';
+          var t = f.OpenTextFile(probe, 2, true, -1);
+          t.Write('1');
+          t.Close();
+          try { f.DeleteFile(probe, true); } catch (e4) { }
+          return dir;
+        } catch (e5) { }
+      }
+      return null;
+    },
+    init: function () {
+      this.dir = this.findWritableDir();
+      if (this.probeLocal()) {
+        this.mode = 'local';
+        this.label = 'localStorage（浏览器本地存储）';
+        return;
+      }
+      if (this.dir) {
+        this.mode = 'file';
+        this.file = this.dir + '\\rewarder.json';
+        this.label = '本地文件 ' + this.file;
+        return;
+      }
+      this.mode = 'memory';
+      this.label = '内存（本次有效，关闭后不保留）';
+    },
+    read: function () {
+      var raw = null;
+      if (this.mode === 'local') {
+        try { raw = window.localStorage.getItem(STORE_KEY); } catch (e) { raw = null; }
+      } else if (this.mode === 'file' && this.file) {
+        raw = readFile(this.file);
+      }
+      if (!raw) { return null; }
+      try { return JSON.parse(raw); } catch (e2) { return null; }
+    },
+    write: function (data) {
+      var raw;
+      try { raw = JSON.stringify(data); } catch (e) { return false; }
+      if (this.mode === 'local') {
+        try { window.localStorage.setItem(STORE_KEY, raw); return true; } catch (e2) { }
+        this.mode = 'file';
+        if (!this.file && this.dir) { this.file = this.dir + '\\rewarder.json'; }
+        if (!this.file) { this.mode = 'memory'; return false; }
+      }
+      if (this.mode === 'file' && this.file) {
+        if (writeFile(this.file, raw)) { return true; }
+        this.mode = 'memory';
+      }
+      return false;
+    }
+  };
+
+  /* ===================== 默认设置 ===================== */
+  var DEFAULTS = {
+    monthlySalary: 12000,
+    payDays: 21.75,
+    workStart: '09:00',
+    workEnd: '19:00',
+    lunchStart: '12:00',
+    lunchEnd: '13:00',
+    lunchUnpaid: true,
+    eveningStart: '18:30',
+    eveningEnd: '19:00',
+    eveningUnpaid: false,
+    rewardName: '一杯咖啡',
+    rewardAmount: 25
+  };
+  var S = {};
+  (function () { for (var k in DEFAULTS) { if (DEFAULTS.hasOwnProperty(k)) { S[k] = DEFAULTS[k]; } } })();
+
+  var state = { unlocked: 0, day: '', mini: false, setOpen: false, dirty: false };
+
+  /* ===================== 时间工具 ===================== */
+  function toSec(t) {
+    if (typeof t !== 'string') { return -1; }
+    var m = /^\s*(\d{1,2})\s*[:：.]\s*(\d{1,2})\s*$/.exec(t);
+    if (!m) { return -1; }
+    var h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
+    if (h > 23 || mi > 59) { return -1; }
+    return h * 3600 + mi * 60;
+  }
+  function normTime(t) {
+    var s = toSec(t);
+    if (s < 0) { return null; }
+    return pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor((s % 3600) / 60));
+  }
+  function hms(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    return pad2(sec / 3600) + ':' + pad2((sec % 3600) / 60) + ':' + pad2(sec % 60);
+  }
+  function todayKey(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  /* ===================== 核心算法 ===================== */
+  function unpaidRanges(cfg) {
+    var r = [], a, b, c, d;
+    a = toSec(cfg.lunchStart); b = toSec(cfg.lunchEnd);
+    if (cfg.lunchUnpaid && a >= 0 && b > a) { r.push([a, b]); }
+    c = toSec(cfg.eveningStart); d = toSec(cfg.eveningEnd);
+    if (cfg.eveningUnpaid && c >= 0 && d > c) { r.push([c, d]); }
+    return r;
+  }
+  function paidSeconds(a, b, un) {
+    var total = Math.max(0, b - a), i, u1, u2;
+    for (i = 0; i < un.length; i++) {
+      u1 = Math.max(a, un[i][0]); u2 = Math.min(b, un[i][1]);
+      if (u2 > u1) { total -= (u2 - u1); }
+    }
+    return total;
+  }
+  function computeWith(cfg, now) {
+    now = now || new Date();
+    var start = toSec(cfg.workStart); if (start < 0) { start = 0; }
+    var end = toSec(cfg.workEnd); if (end < 0) { end = 24 * 3600; }
+    if (end <= start) { end = start + 3600; }
+    var un = unpaidRanges(cfg);
+    var dayPaid = paidSeconds(start, end, un);
+    var t = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + now.getMilliseconds() / 1000;
+    var elapsed = 0;
+    if (t > start) { elapsed = paidSeconds(start, Math.min(t, end), un); }
+    var rate = 0;
+    if (dayPaid > 0 && cfg.payDays > 0 && cfg.monthlySalary > 0) {
+      rate = cfg.monthlySalary / cfg.payDays / dayPaid;
+    }
+    return {
+      rate: rate,
+      earned: elapsed * rate,
+      remain: t < end ? (end - t) : 0,
+      progress: dayPaid > 0 ? clamp(elapsed / dayPaid, 0, 1) : 0,
+      dayPaid: dayPaid,
+      elapsed: elapsed,
+      before: t <= start,
+      after: t >= end
+    };
+  }
+  function compute(now) { return computeWith(S, now); }
+  function milestoneIndex(earned, amt) {
+    if (amt === undefined) { amt = parseFloat(S.rewardAmount); }
+    if (!(amt > 0) || !(earned > 0)) { return 0; }
+    return Math.floor(earned / amt + 1e-9);
+  }
+
+  /* ===================== 提示气泡 ===================== */
+  function pushToast(text, kind) {
+    var wrap = $('toasts');
+    if (!wrap) { return; }
+    var el = doc.createElement('div');
+    el.className = 'toast' + (kind === 'hint' ? ' hint' : '');
+    if (kind !== 'hint') {
+      var tick = doc.createElement('span');
+      tick.innerHTML = '&#10003;';
+      el.appendChild(tick);
+      el.appendChild(doc.createTextNode(' ' + text + ' · 已解锁'));
+    } else {
+      el.appendChild(doc.createTextNode(text));
+    }
+    wrap.appendChild(el);
+    while (wrap.childNodes.length > 3) { wrap.removeChild(wrap.firstChild); }
+    setTimeout(function () { el.className = el.className + ' fade'; }, 2800);
+    setTimeout(function () { if (el.parentNode) { el.parentNode.removeChild(el); } }, 3600);
+  }
+
+  /* ===================== 渲染 ===================== */
+  function render() {
+    var now = new Date();
+    var key = todayKey(now);
+    if (key !== state.day) { state.day = key; state.unlocked = 0; state.dirty = true; }
+
+    var c = compute(now);
+    var mi = milestoneIndex(c.earned);
+    var name = S.rewardName || DEFAULTS.rewardName;
+
+    $('amount').innerHTML = '&yen;' + c.earned.toFixed(2);
+    $('rate').innerHTML = '每秒 +&yen;' + c.rate.toFixed(4);
+    $('fill').style.width = (c.progress * 100).toFixed(2) + '%';
+    $('countdown').innerHTML = '距离下班 ' + hms(c.remain);
+
+    var mood = '正在积蓄快乐';
+    if (c.before) { mood = '还没开工，先喘口气'; }
+    else if (c.after) { mood = '今天辛苦啦，去休息吧'; }
+    $('mood').innerHTML = mood;
+
+    if (mi > 0) {
+      $('note').innerHTML = '今日收入相当于 ' + mi + ' 份' + esc(name) + '，记得善待自己。';
+    } else {
+      $('note').innerHTML = '今天的第一份「' + esc(name) + '」还在路上，别急。';
+    }
+    var amt = parseFloat(S.rewardAmount);
+    if (amt > 0) {
+      var left = (mi + 1) * amt - c.earned;
+      $('next').innerHTML = left > 0.005
+        ? '再赚 &yen;' + left.toFixed(2) + ' 解锁下一份「' + esc(name) + '」'
+        : '下一份「' + esc(name) + '」已达成';
+    } else {
+      $('next').innerHTML = '';
+    }
+
+    if (mi > state.unlocked) {
+      for (var i = state.unlocked; i < mi; i++) { pushToast(name); }
+      state.unlocked = mi;
+      state.dirty = true;
+    }
+  }
+
+  /* ===================== 持久化 ===================== */
+  function save() {
+    state.dirty = false;
+    Storage.write({
+      settings: S,
+      progress: { day: state.day, unlocked: state.unlocked, savedAt: (new Date()).getTime() }
+    });
+  }
+  function load() {
+    var data = Storage.read(), k, p;
+    if (data && data.settings) {
+      for (k in DEFAULTS) {
+        if (DEFAULTS.hasOwnProperty(k) && data.settings[k] !== undefined && data.settings[k] !== null) {
+          S[k] = data.settings[k];
+        }
+      }
+    }
+    state.day = todayKey();
+    if (data && data.progress && data.progress.day === state.day && typeof data.progress.unlocked === 'number') {
+      state.unlocked = data.progress.unlocked;
+    }
+  }
+
+  /* ===================== 设置面板 ===================== */
+  function fillForm() {
+    $('s_salary').value = S.monthlySalary;
+    $('s_days').value = S.payDays;
+    $('s_ws').value = S.workStart;
+    $('s_we').value = S.workEnd;
+    $('s_ls').value = S.lunchStart;
+    $('s_le').value = S.lunchEnd;
+    $('s_lu').checked = !!S.lunchUnpaid;
+    $('s_es').value = S.eveningStart;
+    $('s_ee').value = S.eveningEnd;
+    $('s_eu').checked = !!S.eveningUnpaid;
+    $('s_rname').value = S.rewardName;
+    $('s_ramt').value = S.rewardAmount;
+    updatePreview();
+  }
+  function setMsg(txt, bad) {
+    var m = $('msg');
+    m.style.display = 'inline';
+    m.innerHTML = txt;
+    m.style.color = bad ? '#f85149' : '#39d353';
+  }
+  function readForm(silent) {
+    var cfg = {}, ok = true, els = ['s_salary', 's_days', 's_ws', 's_we', 's_ls', 's_le', 's_es', 's_ee', 's_ramt'];
+    var i, el, v;
+    for (i = 0; i < els.length; i++) { el = $(els[i]); el.className = ''; }
+    function bad(el) { el.className = 'bad'; ok = false; }
+    v = parseFloat($('s_salary').value); if (isNaN(v) || v < 0) { v = S.monthlySalary; if (!silent) { bad($('s_salary')); } } cfg.monthlySalary = v;
+    v = parseFloat($('s_days').value); if (isNaN(v) || v <= 0 || v > 31) { v = S.payDays; if (!silent) { bad($('s_days')); } } cfg.payDays = v;
+    v = parseFloat($('s_ramt').value); if (isNaN(v) || v <= 0) { v = S.rewardAmount; if (!silent) { bad($('s_ramt')); } } cfg.rewardAmount = v;
+    v = normTime($('s_ws').value); if (!v) { v = S.workStart; if (!silent) { bad($('s_ws')); } } cfg.workStart = v;
+    v = normTime($('s_we').value); if (!v) { v = S.workEnd; if (!silent) { bad($('s_we')); } } cfg.workEnd = v;
+    v = normTime($('s_ls').value); if (!v) { v = S.lunchStart; if (!silent) { bad($('s_ls')); } } cfg.lunchStart = v;
+    v = normTime($('s_le').value); if (!v) { v = S.lunchEnd; if (!silent) { bad($('s_le')); } } cfg.lunchEnd = v;
+    v = normTime($('s_es').value); if (!v) { v = S.eveningStart; if (!silent) { bad($('s_es')); } } cfg.eveningStart = v;
+    v = normTime($('s_ee').value); if (!v) { v = S.eveningEnd; if (!silent) { bad($('s_ee')); } } cfg.eveningEnd = v;
+    cfg.lunchUnpaid = $('s_lu').checked;
+    cfg.eveningUnpaid = $('s_eu').checked;
+    var rn = String($('s_rname').value).replace(/^\s+|\s+$/g, '');
+    cfg.rewardName = rn || DEFAULTS.rewardName;
+    return { cfg: cfg, ok: ok };
+  }
+  function updatePreview() {
+    var r = readForm(true), c = computeWith(r.cfg, new Date());
+    $('preview').innerHTML =
+      '每日计薪 <b>' + (c.dayPaid / 3600).toFixed(2) + '</b> 小时 &nbsp;|&nbsp; 每秒 <b>+&yen;' + c.rate.toFixed(4) + '</b>' +
+      '<br>按当前设置，一天满额约 <b>&yen;' + (c.rate * c.dayPaid).toFixed(2) + '</b>（月薪 ÷ ' + r.cfg.payDays + ' 天）';
+  }
+  function openSettings() {
+    fillForm();
+    $('settings').className = 'open';
+    state.setOpen = true;
+    $('storeInfo').innerHTML = '<b>存储方式：</b>' + esc(Storage.label);
+    resize();
+  }
+  function closeSettings() {
+    $('settings').className = '';
+    state.setOpen = false;
+    resize();
+  }
+
+  /* ===================== 窗口尺寸 ===================== */
+  var SIZE_NORMAL = [392, 300];
+  var SIZE_MINI = [238, 92];
+  var SIZE_SET = [438, 604];
+  function resize() {
+    var s = state.setOpen ? SIZE_SET : (state.mini ? SIZE_MINI : SIZE_NORMAL);
+    var w = s[0], h = s[1];
+    try {
+      var availH = window.screen.availHeight || 768;
+      var availW = window.screen.availWidth || 1024;
+      if (h > availH - 60) { h = availH - 60; }
+      if (w > availW - 40) { w = availW - 40; }
+      window.resizeTo(w, h);
+    } catch (e) { }
+  }
+
+  /* ===================== Base64（UTF-16LE） ===================== */
+  var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  function utf16b64(str) {
+    var bytes = [], i, c, out = '', n, b0, b1, b2;
+    for (i = 0; i < str.length; i++) {
+      c = str.charCodeAt(i);
+      bytes.push(c & 255, (c >> 8) & 255);
+    }
+    for (i = 0; i < bytes.length; i += 3) {
+      b0 = bytes[i]; b1 = bytes[i + 1]; b2 = bytes[i + 2];
+      n = (b0 << 16) | ((b1 || 0) << 8) | (b2 || 0);
+      out += B64.charAt((n >> 18) & 63) + B64.charAt((n >> 12) & 63) +
+        (i + 1 < bytes.length ? B64.charAt((n >> 6) & 63) : '=') +
+        (i + 2 < bytes.length ? B64.charAt(n & 63) : '=');
+    }
+    return out;
+  }
+
+  /* ==================================================================
+   *  置顶
+   *  原理：给窗口标题加随机 token，用系统自带 PowerShell 枚举窗口，
+   *  找到「标题含 token 且类名为 HTML Application Host Window Class」
+   *  的可见窗口，调用 SetWindowPos 设为 HWND_TOPMOST。
+   *  脚本通过 -EncodedCommand(Base64/UTF-16) 传递，避开一切引号转义。
+   *  子进程执行完会写一个状态文件，本窗口据此判断是否真的置顶成功，
+   *  失败时自动降级为"保持焦点在前"，绝不假装成功。
+   * ================================================================== */
+  var TopMost = {
+    on: false,
+    degraded: false,
+    token: 'R' + (Math.floor(Math.random() * 1296) + 100).toString(36).toUpperCase() +
+      (Math.floor(Math.random() * 1296) + 100).toString(36).toUpperCase(),
+    soft: null,
+    poll: null,
+    tries: 0,
+
+    cs: 'using System;using System.Text;using System.Runtime.InteropServices;' +
+      'public class WU{' +
+      'public delegate bool EP(IntPtr h,IntPtr l);' +
+      '[DllImport("user32.dll")] public static extern bool EnumWindows(EP cb,IntPtr l);' +
+      '[DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h,StringBuilder sb,int n);' +
+      '[DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h,StringBuilder sb,int n);' +
+      '[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);' +
+      '[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int cx,int cy,uint f);' +
+      'public static IntPtr Find(string token){IntPtr r=IntPtr.Zero;' +
+      'EnumWindows(delegate(IntPtr h,IntPtr l){' +
+      'StringBuilder t=new StringBuilder(512); GetWindowText(h,t,512);' +
+      'StringBuilder c=new StringBuilder(256); GetClassName(h,c,256);' +
+      'if(IsWindowVisible(h)&&t.ToString().IndexOf(token,StringComparison.OrdinalIgnoreCase)>=0' +
+      '&&c.ToString().IndexOf("HTML Application Host Window Class",StringComparison.OrdinalIgnoreCase)>=0){r=h;return false;}' +
+      'return true;},IntPtr.Zero);return r;}}',
+
+    stateFile: function () { return Storage.dir ? (Storage.dir + '\\topmost.state') : null; },
+
+    buildScript: function (mode) {
+      var sf = this.stateFile();
+      if (!sf) { return null; }
+      return "$ErrorActionPreference='Continue'\n" +
+        "try{\n" +
+        "$cs=@'\n" + this.cs + "\n'@\n" +
+        'Add-Type -TypeDefinition $cs -ErrorAction Stop\n' +
+        "$h=[WU]::Find('" + this.token + "')\n" +
+        'if($h -ne [IntPtr]::Zero){' +
+        '[WU]::SetWindowPos($h,[IntPtr](' + mode + '),0,0,0,0,0x13) | Out-Null;\n' +
+        "'ok' | Out-File -Encoding UTF8 '" + sf + "'\n" +
+        '}else{\n' + "'notfound' | Out-File -Encoding UTF8 '" + sf + "'\n}\n" +
+        "}catch{\n('err:' + $_.Exception.Message) | Out-File -Encoding UTF8 '" + sf + "'\n}\n";
+    },
+    spawn: function (mode) {
+      var script = this.buildScript(mode);
+      if (!script) { return false; }
+      try {
+        var sh = new ActiveXObject('Shell.Application');
+        sh.ShellExecute('powershell.exe',
+          '-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand ' + utf16b64(script),
+          '', 'open', 0);
+        return true;
+      } catch (e) { return false; }
+    },
+    /* 等待子进程回执，确认到底有没有真的置顶 */
+    watch: function (cb) {
+      var sf = this.stateFile();
+      var self = this;
+      var n = 0;
+      if (!sf) { cb(false, 'no-dir'); return; }
+      if (this.poll) { clearInterval(this.poll); }
+      this.poll = setInterval(function () {
+        n++;
+        var v = readFile(sf);
+        if (v !== null) {
+          clearInterval(self.poll); self.poll = null;
+          cb(String(v).indexOf('ok') === 0, String(v));
+          return;
+        }
+        if (n >= 14) {           /* 约 5 秒 */
+          clearInterval(self.poll); self.poll = null;
+          cb(false, 'timeout');
+        }
+      }, 350);
+    },
+    enable: function () {
+      if (this.on) { return; }
+      this.on = true;
+      this.degraded = false;
+      this.tries = 0;
+      try { doc.title = '上班奖励器 [' + this.token + ']'; } catch (e) { }
+      $('btnTop').className = 'btn on';
+      $('btnTop').innerHTML = '置顶中';
+      deleteFile(this.stateFile());
+      var self = this;
+      var attempt = function () {
+        self.spawn(-1);
+        self.watch(function (ok, why) {
+          if (ok) {
+            self.degraded = false;
+            $('btnTop').className = 'btn on';
+            $('btnTop').innerHTML = '置顶中';
+            return;
+          }
+          self.tries++;
+          if (self.tries < 2) { attempt(); return; }   /* 再试一次 */
+          /* 系统接口不可用 -> 降级 */
+          self.degraded = true;
+          if (!self.soft) {
+            self.soft = setInterval(function () { try { window.focus(); } catch (e2) { } }, 1500);
+          }
+          $('btnTop').className = 'btn warn';
+          $('btnTop').innerHTML = '置顶(降级)';
+          pushToast('系统接口不可用，已降级为"保持焦点在前"（' + why + '）', 'hint');
+        });
+      };
+      attempt();
+    },
+    disable: function () {
+      if (!this.on) { return; }
+      this.on = false;
+      this.degraded = false;
+      try { doc.title = '上班奖励器'; } catch (e) { }
+      if (this.poll) { clearInterval(this.poll); this.poll = null; }
+      if (this.soft) { clearInterval(this.soft); this.soft = null; }
+      this.spawn(-2);
+      $('btnTop').className = 'btn';
+      $('btnTop').innerHTML = '置顶';
+    }
+  };
+
+  /* ===================== 拖拽移动 ===================== */
+  function initDrag() {
+    var header = $('header');
+    var dragging = false, sx = 0, sy = 0, wx = 0, wy = 0, t;
+    function winX() { var x = window.screenLeft; if (typeof x !== 'number') { x = window.screenX; } return x || 0; }
+    function winY() { var y = window.screenTop; if (typeof y !== 'number') { y = window.screenY; } return y || 0; }
+    header.onmousedown = function (e) {
+      if (e.button === 2) { return false; }
+      t = e.target;
+      while (t && t !== doc) {
+        if (t.tagName === 'BUTTON' || t.tagName === 'INPUT') { return false; }
+        t = t.parentNode;
+      }
+      dragging = true; sx = e.clientX; sy = e.clientY; wx = winX(); wy = winY();
+      try { header.setCapture(); } catch (e2) { }
+      return false;
+    };
+    doc.onmousemove = function (e) {
+      if (!dragging) { return; }
+      try { window.moveTo(wx + (e.clientX - sx), wy + (e.clientY - sy)); } catch (e3) { }
+    };
+    doc.onmouseup = function () {
+      if (dragging) { dragging = false; try { header.releaseCapture(); } catch (e) { } }
+    };
+    header.oncontextmenu = function () { return false; };
+    doc.oncontextmenu = function (e) {
+      t = e.target;
+      while (t && t !== doc) {
+        if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') { return true; }
+        t = t.parentNode;
+      }
+      return false;
+    };
+  }
+
+  /* ===================== 事件 ===================== */
+  function initEvents() {
+    $('btnTop').onclick = function () { if (TopMost.on) { TopMost.disable(); } else { TopMost.enable(); } };
+    $('btnMini').onclick = function () {
+      state.mini = !state.mini;
+      $('app').className = state.mini ? 'mini' : '';
+      $('btnMini').innerHTML = state.mini ? '展开' : '收起';
+      resize();
+    };
+    $('btnSet').onclick = function () { openSettings(); };
+    $('btnCloseSet').onclick = function () { closeSettings(); };
+    $('btnSave').onclick = function () {
+      var r = readForm(false), k;
+      for (k in r.cfg) { if (r.cfg.hasOwnProperty(k)) { S[k] = r.cfg[k]; } }
+      fillForm();
+      state.unlocked = milestoneIndex(compute(new Date()).earned);
+      state.dirty = true;
+      save();
+      render();
+      setMsg(r.ok ? '已保存并生效' : '部分输入无效，已保留原值', !r.ok);
+    };
+    $('btnReset').onclick = function () {
+      var k;
+      for (k in DEFAULTS) { if (DEFAULTS.hasOwnProperty(k)) { S[k] = DEFAULTS[k]; } }
+      state.unlocked = milestoneIndex(compute(new Date()).earned);
+      fillForm();
+      state.dirty = true;
+      save();
+      render();
+      setMsg('已恢复默认设置', false);
+    };
+    var ids = ['s_salary', 's_days', 's_ws', 's_we', 's_ls', 's_le', 's_es', 's_ee', 's_rname', 's_ramt'];
+    for (var i = 0; i < ids.length; i++) {
+      (function (id) {
+        var el = $(id);
+        el.onkeyup = function () { updatePreview(); };
+        el.onchange = function () { updatePreview(); };
+      })(ids[i]);
+    }
+    doc.onkeydown = function (e) {
+      if (e.keyCode === 27 && state.setOpen) { closeSettings(); }
+    };
+  }
+
+  /* ===================== 启动 ===================== */
+  function init() {
+    Storage.init();
+    load();
+    fillForm();
+    render();
+    initEvents();
+    initDrag();
+    resize();
+    setTimeout(resize, 250);
+    setInterval(render, 60);
+    setInterval(function () { if (state.dirty) { save(); } }, 2000);
+    window.onunload = function () { try { save(); } catch (e) { } };
+  }
+
+  global.Rewarder = {
+    compute: compute,
+    computeWith: computeWith,
+    milestoneIndex: milestoneIndex,
+    toSec: toSec,
+    normTime: normTime,
+    paidSeconds: paidSeconds,
+    unpaidRanges: unpaidRanges,
+    utf16b64: utf16b64,
+    defaults: DEFAULTS,
+    settings: S,
+    state: state,
+    storage: Storage,
+    topmost: TopMost
+  };
+
+  if (doc.readyState === 'complete' || doc.readyState === 'interactive') {
+    setTimeout(init, 0);
+  } else if (global.addEventListener) {
+    global.addEventListener('load', init);
+  } else {
+    doc.attachEvent('onload', init);
+  }
+})(typeof window !== 'undefined' ? window : this);
+</script>
+</body>
+</html>

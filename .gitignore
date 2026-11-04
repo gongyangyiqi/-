@@ -1,0 +1,24 @@
+.doctor-tmp/
+installed/
+.install-test/
+
+# 运行时产物
+doctor-report.txt
+setup-log.txt
+encoding-report.txt
+*.log
+
+# 打包产物
+dist/
+release/
+*.zip
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Node（本项目零依赖，仅为保险）
+node_modules/
