@@ -6,6 +6,16 @@
 
 ![screenshot](docs/screenshot.svg)
 
+## 下载
+
+- **[Releases 页面](https://github.com/gongyangyiqi/-/releases/latest)** → 下载 `office-rewarder.hta`（就是《上班奖励器》本体，单文件）
+- 或直接 clone 整个仓库（下面的"让 AI Agent 来装"就是这条路）
+
+> 校验完整性：
+> ```powershell
+> certutil -hashfile office-rewarder.hta SHA256   # 与 Release 里的 SHA256SUMS.txt 对比
+> ```
+
 ---
 
 ## 特点

@@ -70,21 +70,23 @@ jobs:
       - name: Collect payload + checksum
         run: |
           mkdir -p dist
-          cp "上班奖励器.hta" dist/
-          cd dist && sha256sum "上班奖励器.hta" > SHA256SUMS.txt
+          # NOTE: keep the uploaded file name ASCII. Chinese names get mangled
+          # into "default.hta" by the release action, which is confusing for users.
+          cp "上班奖励器.hta" "dist/office-rewarder.hta"
+          cd dist && sha256sum "office-rewarder.hta" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/上班奖励器.hta
+            dist/office-rewarder.hta
             dist/SHA256SUMS.txt
           generate_release_notes: true
           body: |
             ## 下载
 
-            `上班奖励器.hta` —— 单文件、零依赖的 Windows 桌面小工具，双击即可运行。
+            `office-rewarder.hta` —— 就是《上班奖励器》：单文件、零依赖的 Windows 桌面小工具，双击即可运行。
 
             1. 下载 `上班奖励器.hta`
             2. 双击运行

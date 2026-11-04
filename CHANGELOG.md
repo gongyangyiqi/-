@@ -2,6 +2,14 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.2.1] - 2026-11-04
+
+### 修复
+- CI 发布 Release 时改用 ASCII 资产名 `office-rewarder.hta`（原中文名会被 release action 吞成 `default.hta`）
+- README 补充明确的下载入口与 SHA256 校验方法
+
+---
+
 ## [1.2.0] - 2026-11-04
 
 首个公开版本。
