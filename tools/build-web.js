@@ -55,7 +55,7 @@ html = html.replace('</style>', WEB_CSS + '</style>');
 const WEB_BAR = `
 <div class="webbar">
   <span>在线预览版 · 与 Windows 版同一套算法</span>
-  <a href="https://github.com/Yi-qi/office-rewarder/releases/latest" target="_blank">下载 Windows 版 →</a>
+  <a href="https://github.com/gongyangyiqi/-/releases/latest" target="_blank">下载 Windows 版 →</a>
 </div>
 `;
 html = html.replace('</div>\n\n  <div id="settings">', WEB_BAR + '</div>\n\n  <div id="settings">');

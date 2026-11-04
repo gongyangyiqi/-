@@ -188,7 +188,7 @@ LICENSE               MIT
 
 ```powershell
 cd <repo>
-git -c http.sslBackend=openssl remote set-url origin https://github.com/Yi-qi/office-rewarder.git
+git -c http.sslBackend=openssl remote set-url origin https://github.com/gongyangyiqi/-.git
 git -c http.sslBackend=openssl push -u origin main
 git -c http.sslBackend=openssl tag v1.2.0
 git -c http.sslBackend=openssl push origin v1.2.0

@@ -29,7 +29,7 @@
 把仓库地址交给你的 Agent（Claude Code / Cursor / Codex / DSH 等），它读一遍 [`AGENTS.md`](AGENTS.md) 就能自己完成体检、安装和验证：
 
 ```powershell
-git clone https://github.com/Yi-qi/office-rewarder.git
+git clone https://github.com/gongyangyiqi/-.git
 cd office-rewarder
 powershell -ExecutionPolicy Bypass -File tools\doctor.ps1   # 环境体检
 powershell -ExecutionPolicy Bypass -File tools\setup.ps1    # 安装并启动
