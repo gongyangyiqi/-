@@ -174,6 +174,9 @@ LICENSE               MIT
 | **schannel 拿不到 TLS 凭据** | SEC_E_NO_CREDENTIALS (0x8009030e) | git 加 `-c http.sslBackend=openssl`（git 自带 OpenSSL） |
 | **~/.ssh/known_hosts 不可读** | hostkeys_foreach failed ... Permission denied | 加 `-o UserKnownHostsFile=<可写路径> -o StrictHostKeyChecking=accept-new` |
 | **仓库目录含中文 + git 在 D 盘** | git 的 lock 文件在部分卷上行为异常 | 把 gitdir 放到 C 盘稳定目录，工作区用 .git 指针文件（内容 `gitdir: C:/...`）指过去；中文 worktree 路径在 config 里必须以 UTF-8 无 BOM 写入 |
+| **Windows 版 git 不读系统代理** | `Failed to connect to github.com port 443 after 21115 ms`（明明浏览器能上 GitHub） | git 只认 `http_proxy`/`https_proxy` 环境变量，**不读 Windows 的 Internet Settings**。查真实端口：`Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' | Select ProxyServer`，然后 `git -c http.proxy=http://127.0.0.1:7890 -c https.proxy=http://127.0.0.1:7890 push` |
+| **schannel 后端被拦截** | `Recv failure: Connection was reset` | 换 OpenSSL 后端：`-c http.sslBackend=openssl`（git 自带 OpenSSL，不依赖 Windows TLS 栈，杀软/TLS 拦截不再掐断连接） |
+| **PortableGit 的 msys 组件在受限环境崩溃** | `NtCreateDirectoryObject ... 0xC0000022` | git 走 HTTPS/SSH 时若拉起 msys 的 sh.exe 就会崩。规避：`-c credential.helper=`（不用 shell 型 helper），或在普通终端而非受限沙箱里执行 |
 
 ---
 
