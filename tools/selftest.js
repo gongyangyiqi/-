@@ -172,6 +172,8 @@ eq('toSec 9:00', R.toSec('9:00'), 32400);
 eq('toSec 19:30', R.toSec('19:30'), 70200);
 eq('toSec rejects garbage', R.toSec('abc'), -1);
 eq('toSec rejects 25:00', R.toSec('25:00'), -1);
+eq('toSec 00:00', R.toSec('00:00'), 0);
+eq('toSec 23:59', R.toSec('23:59'), 86340);
 eq('normTime 9:5', R.normTime('9:5'), '09:05');
 eq('normTime rejects garbage', R.normTime('xx'), null);
 
