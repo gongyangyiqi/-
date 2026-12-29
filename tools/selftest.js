@@ -159,6 +159,29 @@ c = R.compute(at(12, 30, 0));
 eq('paid seconds when evening break is unpaid', c.dayPaid, 30600);
 S.eveningUnpaid = false;
 
+/* boundary regression: crossing unpaid lunch break (12:00 - 13:00) */
+const cLunchStart = R.compute(at(12, 0, 0));
+const cLunchMid = R.compute(at(12, 30, 0));
+const cLunchEnd = R.compute(at(13, 0, 0));
+const cAfterLunch = R.compute(at(13, 30, 0));
+eq('elapsed at lunch start 12:00 is 3h (10800s)', cLunchStart.elapsed, 10800);
+eq('elapsed frozen at lunch mid 12:30 (10800s)', cLunchMid.elapsed, 10800);
+near('earned frozen across lunch 12:00 -> 12:30', cLunchMid.earned, cLunchStart.earned, 1e-9);
+eq('elapsed frozen at lunch end 13:00 (10800s)', cLunchEnd.elapsed, 10800);
+eq('elapsed resumes after lunch 13:30 (12600s)', cAfterLunch.elapsed, 12600);
+
+/* boundary regression: at and after workEnd (19:00) */
+const cAtEnd = R.compute(at(19, 0, 0));
+const cLateNight = R.compute(at(21, 30, 0));
+eq('after flag true at 19:00', cAtEnd.after, true);
+eq('remain is 0 at 19:00', cAtEnd.remain, 0);
+eq('progress capped at 1 at 19:00', cAtEnd.progress, 1);
+near('earned equals full day at 19:00', cAtEnd.earned, 12000 / 21.75, 1e-9);
+eq('after flag true at 21:30', cLateNight.after, true);
+eq('remain is 0 at 21:30', cLateNight.remain, 0);
+eq('elapsed capped at dayPaid at 21:30', cLateNight.elapsed, cLateNight.dayPaid);
+near('earned capped at full day at 21:30', cLateNight.earned, 12000 / 21.75, 1e-9);
+
 /* milestones */
 eq('milestone at 24.99', R.milestoneIndex(24.99), 0);
 eq('milestone at 25', R.milestoneIndex(25), 1);
