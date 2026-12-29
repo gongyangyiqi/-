@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
 <head>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -31,6 +31,8 @@ body{background:#0d1117;color:#c9d1d9;font:13px/1.5 "Cascadia Mono",Consolas,"Mi
 #rate{margin-top:1px;font-size:11px;color:#4dd0e1;letter-spacing:.3px;}
 #bar{position:relative;width:100%;max-width:290px;height:6px;margin-top:11px;background:#21262d;border:1px solid #2d333b;border-radius:3px;overflow:hidden;}
 #fill{height:100%;width:0;background:linear-gradient(90deg,#238636,#39d353);box-shadow:0 0 10px rgba(57,211,83,.5);transition:width .25s linear;}
+#stats{width:100%;max-width:290px;margin-top:6px;display:flex;justify-content:space-between;font-size:11px;color:#8b949e;}
+#stats .right{color:#c9d1d9;}
 #foot{width:100%;max-width:290px;margin-top:9px;display:flex;justify-content:space-between;font-size:11px;color:#8b949e;}
 #foot .right{color:#c9d1d9;}
 #note{width:100%;max-width:300px;margin-top:8px;text-align:center;font-size:11px;color:#6e7681;line-height:1.7;}
@@ -90,6 +92,10 @@ body{background:#0d1117;color:#c9d1d9;font:13px/1.5 "Cascadia Mono",Consolas,"Mi
     <div id="amount">&yen;0.00</div>
     <div id="rate" class="miniHide">每秒 +&yen;0.0000</div>
     <div id="bar" class="miniHide"><div id="fill"></div></div>
+    <div id="stats" class="miniHide">
+      <span id="progressPct">今日进度 0.0%</span>
+      <span id="worked" class="right">已工作 00:00:00</span>
+    </div>
     <div id="foot" class="miniHide">
       <span id="mood">正在积蓄快乐</span>
       <span id="countdown" class="right">距离下班 --:--:--</span>
@@ -387,6 +393,8 @@ body{background:#0d1117;color:#c9d1d9;font:13px/1.5 "Cascadia Mono",Consolas,"Mi
     $('amount').innerHTML = '&yen;' + c.earned.toFixed(2);
     $('rate').innerHTML = '每秒 +&yen;' + c.rate.toFixed(4);
     $('fill').style.width = (c.progress * 100).toFixed(2) + '%';
+    $('progressPct').innerHTML = '今日进度 ' + (c.progress * 100).toFixed(1) + '%';
+    $('worked').innerHTML = '已工作 ' + hms(c.elapsed);
     $('countdown').innerHTML = '距离下班 ' + hms(c.remain);
 
     var mood = '正在积蓄快乐';

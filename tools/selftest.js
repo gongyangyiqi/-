@@ -159,6 +159,25 @@ c = R.compute(at(12, 30, 0));
 eq('paid seconds when evening break is unpaid', c.dayPaid, 30600);
 S.eveningUnpaid = false;
 
+/* synthetic salary data: daily progress & cumulative work duration */
+const syn = {
+  monthlySalary: 15000,
+  payDays: 20,
+  workStart: '09:00',
+  workEnd: '18:00',
+  lunchStart: '12:00',
+  lunchEnd: '13:00',
+  lunchUnpaid: true,
+  eveningStart: '18:30',
+  eveningEnd: '19:00',
+  eveningUnpaid: false
+};
+const synMid = R.computeWith(syn, at(14, 0, 0)); // 3h morning + 1h afternoon = 4h / 8h
+eq('synthetic dayPaid is 8h (28800s)', synMid.dayPaid, 28800);
+eq('synthetic elapsed at 14:00 is 4h (14400s)', synMid.elapsed, 14400);
+near('synthetic progress at 14:00 is 50%', synMid.progress, 0.5, 1e-9);
+near('synthetic earned at 14:00 is half daily (375)', synMid.earned, 375, 1e-9);
+
 /* milestones */
 eq('milestone at 24.99', R.milestoneIndex(24.99), 0);
 eq('milestone at 25', R.milestoneIndex(25), 1);
